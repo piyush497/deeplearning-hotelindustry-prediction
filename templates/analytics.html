@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Hotel Sales Prediction - Analytics{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-5 fw-bold mb-4">
+                <i class="fas fa-chart-bar me-3"></i>Data Analytics
+            </h1>
+            <p class="lead text-muted mb-5">
+                Explore historical hotel data patterns and insights to understand revenue trends.
+            </p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-5">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-dollar-sign text-success mb-2" style="font-size: 2rem;"></i>
+                    <h4 class="text-success">$36,349</h4>
+                    <p class="text-muted mb-0">Avg Daily Revenue</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-percentage text-primary mb-2" style="font-size: 2rem;"></i>
+                    <h4 class="text-primary">84.4%</h4>
+                    <p class="text-muted mb-0">Avg Occupancy</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-bed text-info mb-2" style="font-size: 2rem;"></i>
+                    <h4 class="text-info">$209.67</h4>
+                    <p class="text-muted mb-0">Avg Daily Rate</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-calendar text-warning mb-2" style="font-size: 2rem;"></i>
+                    <h4 class="text-warning">1,461</h4>
+                    <p class="text-muted mb-0">Days of Data</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row">
+        <!-- Revenue Trend -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Revenue Trend Over Time
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if charts.revenue_trend %}
+                        <div id="revenueTrendChart"></div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-chart-line text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Revenue trend chart will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Occupancy Distribution -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Occupancy Rate Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if charts.occupancy_dist %}
+                        <div id="occupancyDistChart"></div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-chart-bar text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Occupancy distribution chart will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Revenue Pattern -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar-week me-2"></i>Revenue by Day of Week
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if charts.daily_revenue %}
+                        <div id="dailyRevenueChart"></div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-calendar-week text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Daily revenue pattern chart will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Seasonality -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-leaf me-2"></i>Monthly Seasonality
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if charts.monthly_seasonality %}
+                        <div id="monthlySeasonalityChart"></div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-leaf text-muted" style="font-size: 3rem;"></i>
+                            <p class="text-muted mt-2">Monthly seasonality chart will appear here</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Key Insights
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-calendar-alt text-primary me-2"></i>Seasonal Patterns</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Summer months show highest revenue</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Holiday periods drive significant demand</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Winter shows lower but stable occupancy</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-calendar-week text-info me-2"></i>Weekly Patterns</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Weekends generate 40% higher revenue</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Friday-Sunday peak performance</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Tuesday-Wednesday lowest demand</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-chart-line text-warning me-2"></i>Revenue Drivers</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Occupancy rate is primary factor</li>
+                                <li><i class="fas fa-check text-success me-2"></i>ADR increases with demand</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Market segments affect pricing</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-target text-danger me-2"></i>Optimization Opportunities</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Dynamic pricing during peak periods</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Promotional strategies for low-demand days</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Advance booking incentives</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Render charts if data is available
+    {% if charts %}
+        {% if charts.revenue_trend %}
+            const revenueTrendData = {{ charts.revenue_trend|safe }};
+            Plotly.newPlot('revenueTrendChart', revenueTrendData.data, revenueTrendData.layout, {responsive: true});
+        {% endif %}
+
+        {% if charts.occupancy_dist %}
+            const occupancyDistData = {{ charts.occupancy_dist|safe }};
+            Plotly.newPlot('occupancyDistChart', occupancyDistData.data, occupancyDistData.layout, {responsive: true});
+        {% endif %}
+
+        {% if charts.daily_revenue %}
+            const dailyRevenueData = {{ charts.daily_revenue|safe }};
+            Plotly.newPlot('dailyRevenueChart', dailyRevenueData.data, dailyRevenueData.layout, {responsive: true});
+        {% endif %}
+
+        {% if charts.monthly_seasonality %}
+            const monthlySeasonalityData = {{ charts.monthly_seasonality|safe }};
+            Plotly.newPlot('monthlySeasonalityChart', monthlySeasonalityData.data, monthlySeasonalityData.layout, {responsive: true});
+        {% endif %}
+    {% endif %}
+</script>
+{% endblock %}

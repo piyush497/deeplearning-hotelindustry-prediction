@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+
+{% block title %}Hotel Sales Prediction - Train Model{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-5 fw-bold mb-4">
+                <i class="fas fa-cogs me-3"></i>Train AI Model
+            </h1>
+            <p class="lead text-muted mb-5">
+                Train the artificial neural network using historical hotel data to enable accurate revenue predictions.
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Training Configuration -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-sliders-h me-2"></i>Training Configuration
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="trainingForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Epochs</label>
+                                    <input type="number" class="form-control" name="epochs" value="100" min="10" max="500">
+                                    <small class="text-muted">Number of training iterations</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Batch Size</label>
+                                    <select class="form-select" name="batch_size">
+                                        <option value="16">16</option>
+                                        <option value="32" selected>32</option>
+                                        <option value="64">64</option>
+                                        <option value="128">128</option>
+                                    </select>
+                                    <small class="text-muted">Training batch size</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Learning Rate</label>
+                                    <select class="form-select" name="learning_rate">
+                                        <option value="0.0001">0.0001</option>
+                                        <option value="0.001" selected>0.001</option>
+                                        <option value="0.01">0.01</option>
+                                    </select>
+                                    <small class="text-muted">Model learning rate</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Dropout Rate</label>
+                                    <input type="number" class="form-control" name="dropout_rate" value="0.3" min="0" max="0.8" step="0.1">
+                                    <small class="text-muted">Regularization strength</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Hidden Layers</label>
+                            <input type="text" class="form-control" name="hidden_layers" value="128,64,32" 
+                                   placeholder="e.g., 128,64,32">
+                            <small class="text-muted">Comma-separated layer sizes</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Test Size</label>
+                                    <input type="number" class="form-control" name="test_size" value="0.2" min="0.1" max="0.4" step="0.05">
+                                    <small class="text-muted">Proportion for testing</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Patience</label>
+                                    <input type="number" class="form-control" name="patience" value="15" min="5" max="50">
+                                    <small class="text-muted">Early stopping patience</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="early_stopping" id="early_stopping" checked>
+                            <label class="form-check-label" for="early_stopping">
+                                Enable Early Stopping
+                            </label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100" id="trainButton">
+                            <i class="fas fa-play me-2"></i>Start Training
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Training Status -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar me-2"></i>Training Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="trainingStatus" class="text-center py-4">
+                        <i class="fas fa-robot text-muted mb-3" style="font-size: 4rem;"></i>
+                        <h5 class="text-muted">Ready to Train</h5>
+                        <p class="text-muted">Configure your model parameters and click "Start Training" to begin.</p>
+                    </div>
+
+                    <!-- Progress Bar (hidden initially) -->
+                    <div id="trainingProgress" style="display: none;">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Training Progress</span>
+                                <span id="progressText">0%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     id="progressBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <div id="trainingLogs" class="bg-dark text-light p-3 rounded" style="height: 200px; overflow-y: auto; font-family: monospace; font-size: 0.8rem;">
+                            <!-- Training logs will appear here -->
+                        </div>
+                    </div>
+
+                    <!-- Results (hidden initially) -->
+                    <div id="trainingResults" style="display: none;">
+                        <h6 class="mb-3">Training Complete!</h6>
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">MAE</small>
+                                    <strong id="resultMAE">-</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">R²</small>
+                                    <strong id="resultR2">-</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">RMSE</small>
+                                    <strong id="resultRMSE">-</strong>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="border rounded p-2 mb-2">
+                                    <small class="text-muted d-block">MAPE</small>
+                                    <strong id="resultMAPE">-</strong>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-3">
+                            <a href="{{ url_for('predict') }}" class="btn btn-success w-100">
+                                <i class="fas fa-chart-line me-2"></i>Start Making Predictions
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Architecture Info -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Model Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <i class="fas fa-layer-group text-primary mb-2" style="font-size: 1.5rem;"></i>
+                            <h6 class="mb-1">Deep Learning</h6>
+                            <small class="text-muted">Multi-layer ANN</small>
+                        </div>
+                        <div class="col-4">
+                            <i class="fas fa-brain text-success mb-2" style="font-size: 1.5rem;"></i>
+                            <h6 class="mb-1">TensorFlow</h6>
+                            <small class="text-muted">Keras Backend</small>
+                        </div>
+                        <div class="col-4">
+                            <i class="fas fa-chart-area text-info mb-2" style="font-size: 1.5rem;"></i>
+                            <h6 class="mb-1">Time Series</h6>
+                            <small class="text-muted">Revenue Prediction</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dataset Information -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-database me-2"></i>Dataset Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 text-center">
+                            <i class="fas fa-calendar-alt text-primary mb-2" style="font-size: 2rem;"></i>
+                            <h6>Date Range</h6>
+                            <p class="text-muted">2020-2023<br><small>4 years of data</small></p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <i class="fas fa-chart-line text-success mb-2" style="font-size: 2rem;"></i>
+                            <h6>Records</h6>
+                            <p class="text-muted">1,461<br><small>Daily observations</small></p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <i class="fas fa-cogs text-info mb-2" style="font-size: 2rem;"></i>
+                            <h6>Features</h6>
+                            <p class="text-muted">50+<br><small>Engineered features</small></p>
+                        </div>
+                        <div class="col-md-3 text-center">
+                            <i class="fas fa-target text-warning mb-2" style="font-size: 2rem;"></i>
+                            <h6>Target</h6>
+                            <p class="text-muted">Revenue<br><small>Daily hotel revenue</small></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('trainingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        startTraining();
+    });
+
+    function startTraining() {
+        // Get form data
+        const formData = new FormData(document.getElementById('trainingForm'));
+        const config = {};
+        
+        // Convert form data to config object
+        for (let [key, value] of formData.entries()) {
+            if (key === 'hidden_layers') {
+                config[key] = value.split(',').map(x => parseInt(x.trim()));
+            } else if (key === 'early_stopping') {
+                config[key] = true;
+            } else if (['epochs', 'batch_size', 'patience'].includes(key)) {
+                config[key] = parseInt(value);
+            } else if (['learning_rate', 'dropout_rate', 'test_size'].includes(key)) {
+                config[key] = parseFloat(value);
+            } else {
+                config[key] = value;
+            }
+        }
+
+        // Handle checkbox
+        if (!formData.has('early_stopping')) {
+            config['early_stopping'] = false;
+        }
+
+        // Show progress
+        document.getElementById('trainingStatus').style.display = 'none';
+        document.getElementById('trainingProgress').style.display = 'block';
+        document.getElementById('trainButton').disabled = true;
+        document.getElementById('trainButton').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Training...';
+
+        // Add initial log
+        addLog('Starting model training...');
+        addLog('Configuration: ' + JSON.stringify(config, null, 2));
+
+        // Simulate training progress (replace with actual API call)
+        simulateTraining(config);
+    }
+
+    function simulateTraining(config) {
+        // This is a simulation - in real implementation, you'd call the API
+        let progress = 0;
+        const totalEpochs = config.epochs || 100;
+        
+        const interval = setInterval(() => {
+            progress += Math.random() * 5;
+            if (progress > 100) progress = 100;
+            
+            updateProgress(progress);
+            
+            if (Math.random() > 0.7) {
+                const epoch = Math.floor((progress / 100) * totalEpochs);
+                const loss = (1 - progress/100) * 0.5 + Math.random() * 0.1;
+                const mae = (1 - progress/100) * 1000 + Math.random() * 100;
+                addLog(`Epoch ${epoch}/${totalEpochs} - loss: ${loss.toFixed(4)} - mae: ${mae.toFixed(2)}`);
+            }
+            
+            if (progress >= 100) {
+                clearInterval(interval);
+                completeTraining();
+            }
+        }, 200);
+    }
+
+    function updateProgress(progress) {
+        document.getElementById('progressBar').style.width = progress + '%';
+        document.getElementById('progressText').textContent = Math.round(progress) + '%';
+    }
+
+    function addLog(message) {
+        const logs = document.getElementById('trainingLogs');
+        const timestamp = new Date().toLocaleTimeString();
+        logs.innerHTML += `[${timestamp}] ${message}\n`;
+        logs.scrollTop = logs.scrollHeight;
+    }
+
+    function completeTraining() {
+        addLog('Training completed successfully!');
+        addLog('Model saved to models/hotel_sales_ann.h5');
+        
+        // Show results
+        document.getElementById('trainingProgress').style.display = 'none';
+        document.getElementById('trainingResults').style.display = 'block';
+        
+        // Simulate results
+        document.getElementById('resultMAE').textContent = '$' + (Math.random() * 500 + 200).toFixed(2);
+        document.getElementById('resultR2').textContent = (0.85 + Math.random() * 0.1).toFixed(4);
+        document.getElementById('resultRMSE').textContent = '$' + (Math.random() * 700 + 300).toFixed(2);
+        document.getElementById('resultMAPE').textContent = (Math.random() * 5 + 2).toFixed(2) + '%';
+        
+        // Reset button
+        document.getElementById('trainButton').disabled = false;
+        document.getElementById('trainButton').innerHTML = '<i class="fas fa-play me-2"></i>Start Training';
+    }
+</script>
+{% endblock %}

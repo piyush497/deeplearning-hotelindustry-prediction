@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}Hotel Sales Prediction - Predict{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="display-5 fw-bold mb-4">
+                <i class="fas fa-chart-line me-3"></i>Revenue Predictions
+            </h1>
+            <p class="lead text-muted mb-5">
+                Use our AI model to predict hotel revenue for specific dates or date ranges.
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Prediction Form -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-calendar-alt me-2"></i>Make Prediction
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label">Prediction Type</label>
+                            <select class="form-select" name="prediction_type" id="predictionType" onchange="toggleDateInputs()">
+                                <option value="single">Single Date</option>
+                                <option value="range">Date Range</option>
+                            </select>
+                        </div>
+
+                        <!-- Single Date Input -->
+                        <div id="singleDateInput">
+                            <div class="mb-3">
+                                <label for="date" class="form-label">Select Date</label>
+                                <input type="date" class="form-control" name="date" id="date" 
+                                       min="{{ tomorrow }}"
+                                       value="{{ tomorrow }}">
+                            </div>
+                        </div>
+
+                        <!-- Date Range Input -->
+                        <div id="dateRangeInput" style="display: none;">
+                            <div class="mb-3">
+                                <label for="start_date" class="form-label">Start Date</label>
+                                <input type="date" class="form-control" name="start_date" id="start_date"
+                                       min="{{ tomorrow }}"
+                                       value="{{ tomorrow }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="end_date" class="form-label">End Date</label>
+                                <input type="date" class="form-control" name="end_date" id="end_date"
+                                       min="{{ day_after_tomorrow }}"
+                                       value="{{ next_week }}">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-magic me-2"></i>Predict Revenue
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Predictions -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-bolt me-2"></i>Quick Predictions
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="predictTomorrow()">
+                            Tomorrow
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="predictNextWeek()">
+                            Next 7 Days
+                        </button>
+                        <button class="btn btn-outline-primary btn-sm" onclick="predictNextMonth()">
+                            Next 30 Days
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div class="col-lg-8">
+            {% if prediction_result %}
+                <!-- Single Date Result -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Prediction Result
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-6">
+                                <div class="border rounded p-4 mb-3">
+                                    <h2 class="text-primary mb-2">
+                                        ${{ "{:,.2f}".format(prediction_result.predicted_revenue) }}
+                                    </h2>
+                                    <p class="text-muted mb-0">Predicted Revenue</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="border rounded p-4 mb-3">
+                                    <h4 class="mb-2">
+                                        {{ prediction_result.date.strftime('%B %d, %Y') }}
+                                    </h4>
+                                    <p class="text-muted mb-0">
+                                        {{ ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][prediction_result.day_of_week] }}
+                                        {% if prediction_result.is_weekend %}
+                                            <span class="badge bg-info">Weekend</span>
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-md-4 text-center">
+                                <i class="fas fa-calendar-day text-primary mb-2" style="font-size: 2rem;"></i>
+                                <h6>Day Type</h6>
+                                <p class="text-muted">
+                                    {{ 'Weekend' if prediction_result.is_weekend else 'Weekday' }}
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <i class="fas fa-leaf text-success mb-2" style="font-size: 2rem;"></i>
+                                <h6>Season</h6>
+                                <p class="text-muted">
+                                    {% if prediction_result.month in [12, 1, 2] %}Winter
+                                    {% elif prediction_result.month in [3, 4, 5] %}Spring
+                                    {% elif prediction_result.month in [6, 7, 8] %}Summer
+                                    {% else %}Fall{% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-4 text-center">
+                                <i class="fas fa-star text-warning mb-2" style="font-size: 2rem;"></i>
+                                <h6>Seasonal Factor</h6>
+                                <p class="text-muted">
+                                    {{ "{:.2f}".format(prediction_result.seasonal_factor) }}x
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            {% elif predictions %}
+                <!-- Date Range Results -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-line me-2"></i>Prediction Results
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Summary Stats -->
+                        <div class="row text-center mb-4">
+                            <div class="col-md-4">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-primary mb-1">
+                                        ${{ "{:,.2f}".format(predictions|sum(attribute='predicted_revenue')) }}
+                                    </h4>
+                                    <small class="text-muted">Total Revenue</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-success mb-1">
+                                        ${{ "{:,.2f}".format((predictions|sum(attribute='predicted_revenue')) / (predictions|length)) }}
+                                    </h4>
+                                    <small class="text-muted">Daily Average</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="border rounded p-3">
+                                    <h4 class="text-info mb-1">{{ predictions|length }}</h4>
+                                    <small class="text-muted">Days</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chart -->
+                        {% if chart_json %}
+                            <div id="predictionChart" style="height: 400px;"></div>
+                        {% endif %}
+
+                        <!-- Detailed Results Table -->
+                        <div class="table-responsive mt-4">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Day</th>
+                                        <th>Revenue</th>
+                                        <th>Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for pred in predictions %}
+                                    <tr>
+                                        <td>{{ pred.date.strftime('%Y-%m-%d') }}</td>
+                                        <td>{{ ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][pred.day_of_week] }}</td>
+                                        <td>${{ "{:,.2f}".format(pred.predicted_revenue) }}</td>
+                                        <td>
+                                            {% if pred.is_weekend %}
+                                                <span class="badge bg-info">Weekend</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Weekday</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- Default State -->
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-chart-line text-muted mb-4" style="font-size: 5rem;"></i>
+                        <h4 class="text-muted mb-3">Ready to Predict</h4>
+                        <p class="text-muted">
+                            Select a date or date range from the form on the left to get started with revenue predictions.
+                        </p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleDateInputs() {
+        const predictionType = document.getElementById('predictionType').value;
+        const singleDateInput = document.getElementById('singleDateInput');
+        const dateRangeInput = document.getElementById('dateRangeInput');
+        
+        if (predictionType === 'single') {
+            singleDateInput.style.display = 'block';
+            dateRangeInput.style.display = 'none';
+        } else {
+            singleDateInput.style.display = 'none';
+            dateRangeInput.style.display = 'block';
+        }
+    }
+
+    function predictTomorrow() {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('date').value = tomorrow.toISOString().split('T')[0];
+        document.getElementById('predictionType').value = 'single';
+        toggleDateInputs();
+    }
+
+    function predictNextWeek() {
+        const today = new Date();
+        const nextWeek = new Date();
+        today.setDate(today.getDate() + 1);
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        
+        document.getElementById('start_date').value = today.toISOString().split('T')[0];
+        document.getElementById('end_date').value = nextWeek.toISOString().split('T')[0];
+        document.getElementById('predictionType').value = 'range';
+        toggleDateInputs();
+    }
+
+    function predictNextMonth() {
+        const today = new Date();
+        const nextMonth = new Date();
+        today.setDate(today.getDate() + 1);
+        nextMonth.setDate(nextMonth.getDate() + 30);
+        
+        document.getElementById('start_date').value = today.toISOString().split('T')[0];
+        document.getElementById('end_date').value = nextMonth.toISOString().split('T')[0];
+        document.getElementById('predictionType').value = 'range';
+        toggleDateInputs();
+    }
+
+    // Render the prediction chart if data is available
+    {% if chart_json %}
+    const chartData = {{ chart_json|safe }};
+    Plotly.newPlot('predictionChart', chartData.data, chartData.layout, {responsive: true});
+    {% endif %}
+</script>
+{% endblock %}
